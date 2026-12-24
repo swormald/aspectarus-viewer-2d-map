@@ -64,8 +64,6 @@ export function mount(container, { data = [], selected, view = start, onSelect, 
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.setTransform(density * scale, 0, 0, density * scale, density * transform.x, density * transform.y);
     context.lineWidth = 0.75 / scale;
-    context.strokeStyle = styles.getPropertyValue('--rule');
-    context.stroke(graticule);
     context.fillStyle = styles.getPropertyValue('--fill');
     context.fill(land);
     context.strokeStyle = styles.getPropertyValue('--ink');
@@ -75,9 +73,16 @@ export function mount(container, { data = [], selected, view = start, onSelect, 
       left: transform.x, top: transform.y, size: world * scale, width: root.clientWidth, height: root.clientHeight, density,
     };
     const colors = {
-      line: styles.getPropertyValue('--ink'), road: styles.getPropertyValue('--road'), halo: styles.getPropertyValue('--fill'), font: styles.fontFamily,
+      line: styles.getPropertyValue('--ink'), road: styles.getPropertyValue('--road'), land: styles.getPropertyValue('--fill'), font: styles.fontFamily,
     };
     details.draw(context, view, colors);
+    // The grid goes behind the land.
+    context.globalCompositeOperation = 'destination-over';
+    context.setTransform(density * scale, 0, 0, density * scale, density * transform.x, density * transform.y);
+    context.lineWidth = 0.75 / scale;
+    context.strokeStyle = styles.getPropertyValue('--rule');
+    context.stroke(graticule);
+    context.globalCompositeOperation = 'source-over';
     details.drawPlaces(context, view, colors);
     for (const { marker, x, y } of sites) {
       marker.style.transform = `translate(${transform.x + x * scale}px, ${transform.y + y * scale}px)`;

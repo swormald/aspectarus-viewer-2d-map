@@ -1,7 +1,8 @@
 # Flat map viewer
 
 Shows sites as markers on a flat map of the world, in the Mercator projection. Clicking a marker selects the site and
-flies to it. Close up, the map adds state and province lines, main roads and place names.
+flies to it. Close up, the map adds detailed
+coasts and lakes, state and province lines, main roads and place names.
 
 It is an [Aspectarus](https://github.com/swormald/aspectarus) viewer and accepts `aspectarus.geo-sites.v1`, the sites to
 mark. It reports its view as `{ zoom, lat, lng }`, so a globe that does the same can take over at the same place.
@@ -21,7 +22,7 @@ With Node 24, run `npm ci` and `npm run build`, then serve the repo (for example
 ## Third-party data
 
 - Countries: [Natural Earth](https://www.naturalearthdata.com/) (public domain).
-- State and province lines, roads and place names, fetched when zoomed in: [OpenFreeMap](https://openfreemap.org/),
+- Coasts, lakes, borders, roads and place names, fetched when zoomed in: [OpenFreeMap](https://openfreemap.org/),
   © [OpenMapTiles](https://openmaptiles.org/), data from
   [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL).
 

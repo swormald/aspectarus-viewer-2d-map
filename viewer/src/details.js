@@ -1,10 +1,11 @@
-// Roads, place names, and state and province lines from OpenFreeMap. They load in tiles when the map is zoomed in.
+// Coasts, lakes, borders, roads and place names from OpenFreeMap. They load in tiles when the map is zoomed in, and each
+// tile replaces the coarser land below it.
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
 
 const tileJsonUrl = 'https://tiles.openfreemap.org/planet/latest';
 const tileSize = 512; // about how large a tile is on the page, in pixels
-const firstLevel = 3; // where state lines begin
+const firstLevel = 3; // where tiles begin
 const roadLevel = 6; // where roads and place names begin
 const lastLevel = 14;
 const maximumPlaces = 24;
@@ -28,11 +29,15 @@ function addLines(path, feature) {
 }
 
 function readTile(buffer, { x, y, level }) {
-  const { boundary, transportation, place } = new VectorTile(new PbfReader(buffer)).layers;
-  const extent = (boundary ?? transportation ?? place)?.extent ?? 4096;
-  const tile = { x, y, level, extent, states: new Path2D(), roads: new Path2D(), smallRoads: new Path2D(), places: [] };
+  const { water, boundary, transportation, place } = new VectorTile(new PbfReader(buffer)).layers;
+  const extent = (water ?? boundary ?? transportation ?? place)?.extent ?? 4096;
+  const tile = { x, y, level, extent, water: new Path2D(), borders: new Path2D(), states: new Path2D(), roads: new Path2D(), smallRoads: new Path2D(), places: [] };
+  for (const feature of features(water)) {
+    if (feature.properties.class !== 'swimming_pool' && feature.properties.brunnel !== 'tunnel') addLines(tile.water, feature);
+  }
   for (const feature of features(boundary)) {
-    if (feature.properties.admin_level === 4 && !feature.properties.maritime) addLines(tile.states, feature);
+    const lines = { 2: tile.borders, 4: tile.states }[feature.properties.admin_level];
+    if (lines && !feature.properties.maritime) addLines(lines, feature);
   }
   if (level < roadLevel) return tile;
   for (const feature of features(transportation)) {
@@ -106,13 +111,29 @@ export function createDetails(onChange) {
     },
 
     draw(context, { left, top, size, density }, colors) {
-      for (const { x, y, level, extent, states, roads, smallRoads } of shown) {
+      for (const { x, y, level, extent, water, borders, states, roads, smallRoads } of shown) {
         const width = size / 2 ** level;
         const scale = width / extent;
+        // Whole pixels, so there are no gaps between tiles.
+        const [x1, y1, x2, y2] = [left + x * width, top + y * width, left + (x + 1) * width, top + (y + 1) * width]
+          .map(position => Math.round(position * density));
+        context.save();
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.beginPath();
+        context.rect(x1, y1, x2 - x1, y2 - y1);
+        context.clip();
+        context.fillStyle = colors.land;
+        context.fillRect(x1, y1, x2 - x1, y2 - y1);
         // Each tile draws from its own corner, which stays exact however far the map is zoomed in.
         context.setTransform(density * scale, 0, 0, density * scale, density * (left + x * width), density * (top + y * width));
+        // The sea is what the land leaves open.
+        context.globalCompositeOperation = 'destination-out';
+        context.fill(water);
+        context.globalCompositeOperation = 'source-over';
         context.strokeStyle = colors.line;
         context.lineWidth = 0.75 / scale;
+        context.stroke(water);
+        context.stroke(borders);
         context.setLineDash([5 / scale, 3 / scale]);
         context.stroke(states);
         context.setLineDash([]);
@@ -122,7 +143,7 @@ export function createDetails(onChange) {
         context.stroke(roads);
         context.lineWidth = 0.75 / scale;
         context.stroke(smallRoads);
-        context.globalAlpha = 1;
+        context.restore();
       }
     },
 
@@ -137,7 +158,7 @@ export function createDetails(onChange) {
       context.textAlign = 'center';
       context.lineJoin = 'round';
       context.lineWidth = 3;
-      context.strokeStyle = colors.halo;
+      context.strokeStyle = colors.land;
       context.fillStyle = colors.line;
       for (const place of places) {
         if (drawn.length === maximumPlaces) break;
