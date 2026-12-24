@@ -1,0 +1,14 @@
+name: Publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+jobs:
+  publish:
+    uses: swormald/aspectarus/.github/workflows/publish.yml@v1

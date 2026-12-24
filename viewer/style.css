@@ -1,0 +1,45 @@
+.map-viewer {
+  --land: #3D523D;
+  --country-line: #BBE7BA;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  background: #F6F5F0;
+  color: #453724;
+  font: 0.75rem/1.5 'Archivo Variable', system-ui, sans-serif;
+  cursor: grab;
+  touch-action: none;
+}
+.map-viewer:active { cursor: grabbing; }
+.map-viewer canvas { display: block; width: 100%; height: 100%; }
+.markers { position: absolute; inset: 0; pointer-events: none; }
+
+.markers button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.markers button::before {
+  box-sizing: border-box;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid #6D3E0C;
+  border-radius: 50%;
+  background: #FA9631;
+  content: '';
+}
+.markers button:hover::before { box-shadow: 0 0 0 2px #F6F5F0; }
+.markers button[aria-pressed='true'] { z-index: 1; }
+.markers button[aria-pressed='true']::before { width: 0.875rem; height: 0.875rem; }
+
+.map-viewer footer { position: absolute; bottom: 0; left: 0; padding: 0.1rem 0.5rem; background: rgb(246 245 240 / 0.88); }
+.map-viewer a { color: inherit; text-underline-offset: 0.2em; }

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://swormald.github.io/aspectarus/schema/v1/manifest.schema.json",
+  "schemaVersion": 1,
+  "id": "be8f9885-74ca-4f1c-aa4c-c5c48532822b",
+  "name": "Flat map viewer",
+  "description": "Shows sites as markers on a flat map of the world, in the Mercator projection.",
+  "viewers": {
+    "map": {
+      "name": "Flat map",
+      "preview": "viewer/preview.jpg",
+      "module": "viewer/viewer.js",
+      "stylesheet": "viewer/style.css",
+      "accepts": {
+        "aspectarus.geo-sites.v1": "https://raw.githubusercontent.com/swormald/aspectarus-db-longevity-research-sites/fd33c601d3bff4291ca54ab7fcae15ce58ea1c65/db/schemas/geo-sites.v1.schema.json"
+      }
+    }
+  }
+}

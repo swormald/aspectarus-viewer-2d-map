@@ -1,0 +1,19 @@
+{
+  "name": "aspectarus-viewer-2d-map",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild viewer/src/viewer.js --bundle --format=esm --minify --outfile=viewer/viewer.js"
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.2",
+    "d3-selection": "^3.0.0",
+    "d3-transition": "^3.0.1",
+    "d3-zoom": "^3.0.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
