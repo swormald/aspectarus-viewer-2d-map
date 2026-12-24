@@ -4,14 +4,15 @@ import 'd3-transition';
 import { zoom as createZoom, zoomIdentity } from 'd3-zoom';
 import { feature, mesh } from 'topojson-client';
 import countries from 'world-atlas/countries-50m.json';
+import { createDetails } from './details.js';
 
 const format = 'aspectarus.geo-sites.v1';
 const world = 1000; // width and height of the whole map before it is scaled
-const maximumScale = 256;
+const maximumScale = 4096;
 const start = { zoom: 0, lat: 30, lng: 0 };
 const siteZoom = 0.7;
 const flightDuration = 650;
-const marks = ['World', 'Continent', 'Country', 'Region']; // the zoom, from one end to the other
+const marks = ['World', 'Continent', 'Country', 'Region', 'City']; // the zoom, from one end to the other
 
 const projection = geoMercator().scale(world / (2 * Math.PI)).translate([world / 2, world / 2]);
 const draw = geoPath(projection);
@@ -27,7 +28,16 @@ export function mount(container, { data = [], selected, view = start, onSelect, 
   root.innerHTML = `
     <canvas></canvas>
     <div class="markers"></div>
-    <footer><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a></footer>`;
+    <footer>
+      <a href="https://www.naturalearthdata.com/">Natural Earth</a>
+      <span hidden>
+        · <a href="https://openfreemap.org/">OpenFreeMap</a>
+        · <a href="https://openmaptiles.org/">©&nbsp;OpenMapTiles</a>
+        · Data from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+      </span>
+    </footer>`;
+  // The viewer runs in a sandboxed frame, so links have to open outside it.
+  for (const link of root.querySelectorAll('a')) Object.assign(link, { target: '_blank', rel: 'noopener noreferrer' });
   container.replaceChildren(root);
   const canvas = root.querySelector('canvas');
   const markers = root.querySelector('.markers');
@@ -42,6 +52,10 @@ export function mount(container, { data = [], selected, view = start, onSelect, 
   let base = 1; // makes the world cover the page at scale 1
   let sites = [];
   let flightEnd = 0;
+  const details = createDetails(visible => {
+    root.querySelector('footer span').hidden = !visible;
+    render();
+  });
 
   function render() {
     const scale = transform.k * base;
@@ -56,6 +70,15 @@ export function mount(container, { data = [], selected, view = start, onSelect, 
     context.fill(land);
     context.strokeStyle = styles.getPropertyValue('--ink');
     context.stroke(outlines);
+
+    const view = {
+      left: transform.x, top: transform.y, size: world * scale, width: root.clientWidth, height: root.clientHeight, density,
+    };
+    const colors = {
+      line: styles.getPropertyValue('--ink'), road: styles.getPropertyValue('--road'), halo: styles.getPropertyValue('--fill'), font: styles.fontFamily,
+    };
+    details.draw(context, view, colors);
+    details.drawPlaces(context, view, colors);
     for (const { marker, x, y } of sites) {
       marker.style.transform = `translate(${transform.x + x * scale}px, ${transform.y + y * scale}px)`;
     }
@@ -72,6 +95,8 @@ export function mount(container, { data = [], selected, view = start, onSelect, 
     ({ transform } = event);
     render();
     report();
+    const scale = transform.k * base;
+    details.request({ left: transform.x, top: transform.y, size: world * scale, width: root.clientWidth, height: root.clientHeight });
   });
 
   function moveTo({ zoom: level, lat, lng }, duration = 0) {
