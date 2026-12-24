@@ -1,4 +1,4 @@
-import { geoMercator, geoPath } from 'd3-geo';
+import { geoGraticule10, geoMercator, geoPath } from 'd3-geo';
 import { select } from 'd3-selection';
 import 'd3-transition';
 import { zoom as createZoom, zoomIdentity } from 'd3-zoom';
@@ -11,6 +11,7 @@ const maximumScale = 256;
 const start = { zoom: 0, lat: 30, lng: 0 };
 const siteZoom = 0.7;
 const flightDuration = 650;
+const marks = ['World', 'Continent', 'Country', 'Region']; // the zoom, from one end to the other
 
 const projection = geoMercator().scale(world / (2 * Math.PI)).translate([world / 2, world / 2]);
 const draw = geoPath(projection);
@@ -33,7 +34,8 @@ export function mount(container, { data = [], selected, view = start, onSelect, 
   const context = canvas.getContext('2d');
   const styles = getComputedStyle(root);
   const land = new Path2D(draw(feature(countries, countries.objects.land)));
-  const borders = new Path2D(draw(mesh(countries, countries.objects.countries, (left, right) => left !== right)));
+  const outlines = new Path2D(draw(mesh(countries, countries.objects.countries)));
+  const graticule = new Path2D(draw(geoGraticule10()));
 
   const target = select(root);
   let transform = zoomIdentity;
@@ -47,11 +49,13 @@ export function mount(container, { data = [], selected, view = start, onSelect, 
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.setTransform(density * scale, 0, 0, density * scale, density * transform.x, density * transform.y);
-    context.fillStyle = styles.getPropertyValue('--land');
-    context.fill(land);
-    context.strokeStyle = styles.getPropertyValue('--country-line');
     context.lineWidth = 0.75 / scale;
-    context.stroke(borders);
+    context.strokeStyle = styles.getPropertyValue('--rule');
+    context.stroke(graticule);
+    context.fillStyle = styles.getPropertyValue('--fill');
+    context.fill(land);
+    context.strokeStyle = styles.getPropertyValue('--ink');
+    context.stroke(outlines);
     for (const { marker, x, y } of sites) {
       marker.style.transform = `translate(${transform.x + x * scale}px, ${transform.y + y * scale}px)`;
     }
@@ -61,7 +65,7 @@ export function mount(container, { data = [], selected, view = start, onSelect, 
     const scale = transform.k * base;
     const middle = [(root.clientWidth / 2 - transform.x) / scale, (root.clientHeight / 2 - transform.y) / scale];
     const [lng, lat] = projection.invert(middle);
-    onView?.({ zoom: zoomOf(transform.k), lat, lng });
+    onView?.({ zoom: zoomOf(transform.k), marks, lat, lng });
   }
 
   const zoom = createZoom().scaleExtent([1, maximumScale]).on('zoom', event => {
