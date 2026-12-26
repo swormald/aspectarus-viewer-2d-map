@@ -12,12 +12,10 @@ mark. It reports its view as `{ zoom, lat, lng }`, so a globe that does the same
 - `viewer/src/`: source
 - `viewer/viewer.js`: the built module, committed; don't edit it by hand
 - `viewer/style.css`, `viewer/icon.svg`, `viewer/preview.jpg`
-- `viewer/index.html`: demo with a few sample sites
 
 ## Develop
 
-With Node 24, run `npm ci` and `npm run build`, then serve the repo (for example `python3 -m http.server`) and open
-`/viewer/`. Commit `viewer/viewer.js` together with the source: CI rebuilds it and fails if it differs.
+With Node 24, run `npm ci` and `npm run build`, then open the repo in Aspectarus: [Try it locally](https://github.com/swormald/aspectarus#try-it-locally). Commit `viewer/viewer.js` together with the source: CI rebuilds it and fails if it differs.
 
 ## Third-party data
 
